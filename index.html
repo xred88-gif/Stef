@@ -185,14 +185,18 @@ document.getElementById('proceed').addEventListener('click',async function(){
         const C={cn:fc(h,['Campaign Name (Informational only)','Campaign Name','Campaigns']),
                  st:fc(h,['Campaign State (Informational only)','Campaign State']),
                  cl:fc(h,['Clicks']),sp:fc(h,['Spend','Spend (USD)','Total Spend']),
-                 or:fc(h,['Orders','Total Orders']),ac:fc(h,['ACOS','ACoS']),
+                 or:fc(h,['Orders','Total Orders']),
+                 sl:fc(h,['Sales','Sales (USD)','Total Sales','14 Day Total Sales','14-Day Total Sales']),
+                 cp:fc(h,['CPC','Cost Per Click','Avg. CPC','Average CPC']),
+                 ac:fc(h,['ACOS','ACoS']),
                  pl:fc(h,['Placement']),pc:fc(h,['Percentage','%'])};
         for(let i=1;i<aoa.length;i++){
           const r=aoa[i];if(!r)continue;
           const pl=gv(r,C.pl);if(!pl||String(pl).trim()==='')continue;
           const st=gv(r,C.st);if(st&&String(st).toLowerCase().includes('paused'))continue;
           usa.push([String(gv(r,C.cn)||''),num(gv(r,C.cl)),num(gv(r,C.sp)),
-                    num(gv(r,C.or)),acosDec(gv(r,C.ac)),String(pl).trim(),
+                    num(gv(r,C.or)),num(gv(r,C.sl)),num(gv(r,C.cp)),
+                    acosDec(gv(r,C.ac)),String(pl).trim(),
                     num(gv(r,C.pc)),'']);
           aoa[i]=null;/* free row */
         }
@@ -326,13 +330,14 @@ document.getElementById('proceed').addEventListener('click',async function(){
     if(usa.length&&b7Map.size){
       let m=0;
       for(const e of usa){
-        const k=e[0].toLowerCase()+'|'+e[5].toLowerCase();
+        // entry: [cn(0),clicks(1),spend(2),orders(3),sales(4),cpc(5),acos(6),placement(7),pct(8),change(9)]
+        const k=e[0].toLowerCase()+'|'+e[7].toLowerCase();
         const u=b7Map.get(k);
         if(!u)continue;
         m++;
 
-        const base=e[6];      // current percentage from Bulk 30d
-        const placement=e[5]; // placement name string
+        const base=e[8];      // current percentage from Bulk 30d
+        const placement=e[7]; // placement name string
         let nv=base;          // new value starts equal to base
 
         /*
@@ -341,7 +346,7 @@ document.getElementById('proceed').addEventListener('click',async function(){
           For Placement Top, normal logic applies even when ACOS is 0%.
         */
         if(u.acos===0 && !isPlacementTop(placement)){
-          e[7]='';
+          e[9]='';
           continue;
         }
 
@@ -363,7 +368,7 @@ document.getElementById('proceed').addEventListener('click',async function(){
         const rounded=Math.round(nv*100)/100;
 
         // Only write the new value if it actually differs from the current percentage
-        e[7]=(rounded!==base)?rounded:'';
+        e[9]=(rounded!==base)?rounded:'';
       }
       log('Placement matches: '+m+'/'+usa.length);
     }
@@ -377,14 +382,15 @@ document.getElementById('proceed').addEventListener('click',async function(){
 
     /* USA sheet */
     if(usa.length){
-      const hdr=['Campaign Name (Informational only)','Portfolio','Budget','Clicks','Spend','Orders','CVR','ACOS',
+      const hdr=['Campaign Name (Informational only)','Portfolio','Budget','Clicks','Spend','Orders','Sales','CPC','CVR','ACOS',
         'total Clicks','total Spend','total Orders','total CVR','total ACoS',
         'Spent DB Yesterday','Spent Yesterday','Budget Check',
         'Last 30 days','Last 7 days','Yesterday','Placement','Percentage','Changes in placement'];
       const aoa=[hdr];
       for(let i=0;i<usa.length;i++){
         const e=usa[i];
-        aoa.push([e[0],'','',e[1],e[2],e[3],'',(e[4]!==''&&e[4]!=null)?+(e[4]*100).toFixed(2)+'%':'','','','','','','','','','','','',e[5],e[6],e[7]]);
+        // entry: [cn(0),clicks(1),spend(2),orders(3),sales(4),cpc(5),acos(6),placement(7),pct(8),change(9)]
+        aoa.push([e[0],'','',e[1],e[2],e[3],e[4],e[5]!==0?+e[5].toFixed(2):'','',(e[6]!==''&&e[6]!=null)?+(e[6]*100).toFixed(2)+'%':'','','','','','','','','','','','',e[7],e[8],e[9]]);
         usa[i]=null;
       }
       usa.length=0;
